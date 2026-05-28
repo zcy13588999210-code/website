@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  accounts  Account[]
+  sessions  Session[]
+  streamers Streamer[]
+  schedules Schedule[]
+  liveStats LiveStat[]
+  contracts Contract[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Streamer {
+  id          String   @id @default(cuid())
+  name        String
+  platform    String
+  avatar      String?
+  followers   Int      @default(0)
+  description String?
+  status      String   @default("active")
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schedules Schedule[]
+  liveStats LiveStat[]
+  contracts Contract[]
+}
+
+model Schedule {
+  id         String   @id @default(cuid())
+  title      String
+  date       String
+  startTime  String
+  endTime    String
+  platform   String?
+  notes      String?
+  streamerId String
+  userId     String
+  createdAt  DateTime @default(now())
+
+  streamer Streamer @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LiveStat {
+  id           String   @id @default(cuid())
+  date         String
+  platform     String?
+  duration     Int      @default(0)
+  peakViewers  Int      @default(0)
+  avgViewers   Int      @default(0)
+  revenue      Float    @default(0)
+  gifts        Int      @default(0)
+  newFollowers Int      @default(0)
+  notes        String?
+  streamerId   String
+  userId       String
+  createdAt    DateTime @default(now())
+
+  streamer Streamer @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Contract {
+  id           String   @id @default(cuid())
+  title        String
+  type         String
+  startDate    String
+  endDate      String
+  revenueShare Float    @default(0)
+  baseSalary   Float    @default(0)
+  terms        String?
+  fileUrl      String?
+  status       String   @default("active")
+  streamerId   String
+  userId       String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  streamer Streamer @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
